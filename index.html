@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Undiscovered YouTube</title>
+  <meta charset="UTF-8" />
+  <style>
+    body {
+      background: #111;
+      color: white;
+      font-family: sans-serif;
+      text-align: center;
+      padding: 30px;
+    }
+    button {
+      padding: 15px 30px;
+      font-size: 18px;
+      background: #ff0000;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    iframe {
+      margin-top: 20px;
+      width: 80%;
+      max-width: 720px;
+      height: 405px;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>📹 Undiscovered YouTube</h1>
+  <p>Click the button to discover a video with barely any views.</p>
+  <button onclick="getRandomLowViewVideo()">🎲 Find One</button>
+  <div id="videoContainer"></div>
+
+  <script>
+    const apiKey = "AIzaSyApLkr7FhVmKEQwQY3pxNFqnmsRMHSwB5w";
+
+    async function getRandomLowViewVideo() {
+      const randomKeywords = ["a", "the", "xyz", "review", "day", "life", "game", "test", "new"];
+      const q = randomKeywords[Math.floor(Math.random() * randomKeywords.length)];
+      const now = new Date().toISOString();
+
+      const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&q=${q}&maxResults=25&order=date&type=video&key=${apiKey}`);
+      const data = await res.json();
+
+      if (!data.items) {
+        alert("No videos found. Try again.");
+        return;
+      }
+
+      const videoIds = data.items.map(item => item.id.videoId).join(",");
+      const statsRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${videoIds}&key=${apiKey}`);
+      const statsData = await statsRes.json();
+
+      const lowViewVideos = data.items.filter((item, i) => {
+        const views = parseInt(statsData.items[i]?.statistics?.viewCount || "0");
+        return views <= 5;
+      });
+
+      if (lowViewVideos.length === 0) {
+        alert("No ultra-low view videos found this round. Try again!");
+        return;
+      }
+
+      const randomVideo = lowViewVideos[Math.floor(Math.random() * lowViewVideos.length)];
+      const videoId = randomVideo.id.videoId;
+
+      document.getElementById("videoContainer").innerHTML = `
+        <iframe src="https://www.youtube.com/embed/${videoId}" allowfullscreen></iframe>
+        <p><strong>Title:</strong> ${randomVideo.snippet.title}</p>
+      `;
+    }
+  </script>
+</body>
+</html>
